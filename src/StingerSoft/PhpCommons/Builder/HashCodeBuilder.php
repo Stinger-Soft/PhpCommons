@@ -83,7 +83,9 @@ class HashCodeBuilder {
 			}, $fields)) . ']' . PHP_EOL);
 		foreach($fields as $field) {
 			if(!in_array($field->name, $excludeFields, true) && !$field->isStatic()) {
-				$field->setAccessible(true);
+				if(PHP_VERSION_ID < 80100) {
+					$field->setAccessible(true);
+				}
 				$value = $field->getValue($object);
 				$builder->append($value);
 			}
@@ -122,7 +124,7 @@ class HashCodeBuilder {
 	 * @return int
 	 * @throws ReflectionException
 	 */
-	private static function _reflectionHashCode($object, ReflectionClass $clazz, HashCodeBuilder $builder, $includeParents = true, array $excludeFields = [], string $reflectUpToClass = null): int {
+	private static function _reflectionHashCode($object, ReflectionClass $clazz, HashCodeBuilder $builder, $includeParents = true, array $excludeFields = [], ?string $reflectUpToClass = null): int {
 		self::reflectionAppend($object, $clazz, $builder, $excludeFields);
 		if($includeParents) {
 			$localClazz = $clazz;

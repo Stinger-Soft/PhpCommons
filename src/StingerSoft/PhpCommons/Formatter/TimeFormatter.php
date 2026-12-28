@@ -55,8 +55,8 @@ abstract class TimeFormatter {
 	 * @return string
 	 */
 	public static function prettyPrintMicroTimeInterval(float $startTime, float $endTime): string {
-		$seconds = abs($endTime - $startTime);
-		return sprintf('%02d:%02d:%02d', $seconds / 3600, $seconds / 60 % 60, $seconds % 60);
+		$seconds = (int)abs($endTime - $startTime);
+		return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
 	}
 
 	/**
