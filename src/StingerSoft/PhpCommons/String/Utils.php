@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 
 /*
  * This file is part of the Stinger PHP-Commons package.
@@ -9,6 +10,7 @@
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
  */
+
 namespace StingerSoft\PhpCommons\String;
 
 /**
@@ -19,80 +21,55 @@ abstract class Utils {
 	/**
 	 * Checks if the haystack starts with needle
 	 *
-	 * @param string $haystack        	
-	 * @param string $needle        	
+	 * @param string|null $haystack
+	 * @param string|null $needle
 	 * @return boolean
 	 */
-	public static function startsWith($haystack, $needle) {
-		if($needle === null && $haystack === null)
-			return false;
-		if($needle === null && $haystack !== null)
+	public static function startsWith(?string $haystack, ?string $needle): bool {
+		if($needle === null && $haystack === null) {
 			return true;
-		return $needle === "" || strrpos($haystack, $needle, -strlen($haystack)) !== false;
+		}
+		if($needle === null && $haystack !== null) {
+			return true;
+		}
+		if($needle !== null && $haystack === null) {
+			return false;
+		}
+		return $needle === '' || mb_strrpos($haystack, $needle, -mb_strlen($haystack)) !== false;
 	}
 
 	/**
 	 * Checks if the haystack ends with needle
 	 *
-	 * @param string $haystack        	
-	 * @param string $needle        	
+	 * @param string|null $haystack
+	 * @param string|null $needle
 	 * @return boolean
 	 */
-	public static function endsWith($haystack, $needle) {
-		if($needle === null && $haystack === null)
+	public static function endsWith(?string $haystack, ?string $needle): bool {
+		if($needle === null && $haystack === null) {
 			return true;
-		if($needle === null && $haystack !== null)
+		}
+		if($needle === null && $haystack !== null) {
 			return true;
-		return $needle === "" || (($temp = strlen($haystack) - strlen($needle)) >= 0 && strpos($haystack, $needle, $temp) !== false);
+		}
+		if($needle !== null && $haystack === null) {
+			return false;
+		}
+		return $needle === '' || (($temp = mb_strlen($haystack) - mb_strlen($needle)) >= 0 && mb_strpos($haystack, $needle, $temp) !== false);
 	}
 
 	/**
 	 * Uppercase the first character of each word in a string
 	 *
 	 * @param string $input
-	 *        	The string to be camelized
+	 *            The string to be camelized
 	 * @param string $separator
-	 *        	Each character after this string will be uppercased
+	 *            Each character after this string will be uppercased
+	 * @param bool $capitalizeFirstCharacter
 	 * @return string
 	 */
-	public static function camelize($input, $separator = '_', $capitalizeFirstCharacter = false) {
-		if(version_compare(PHP_VERSION, '5.5.16') >= 0 && !defined('HHVM_VERSION')) {
-			return self::camelizeNewVersion($input, $separator, $capitalizeFirstCharacter);
-		}
-		return self::camelizeOldVersion($input, $separator, $capitalizeFirstCharacter);
-	}
-
-	/**
-	 * Uppercase the first character of each word in a string (PHP_VERSION bigger or equal than 5.5.16)
-	 *
-	 * @param string $input
-	 *        	The string to be camelized
-	 * @param string $separator
-	 *        	Each character after this string will be uppercased
-	 * @return string
-	 */
-	protected static function camelizeNewVersion($input, $separator = '_', $capitalizeFirstCharacter = false) {
+	public static function camelize($input, $separator = '_', $capitalizeFirstCharacter = false): string {
 		$result = str_replace($separator, '', ucwords($input, $separator));
-		if(!$capitalizeFirstCharacter) {
-			$result = lcfirst($result);
-		}
-		return $result;
-	}
-
-	/**
-	 * Uppercase the first character of each word in a string (PHP_VERSION less than 5.5.16)
-	 *
-	 * @param string $input
-	 *        	The string to be camelized
-	 * @param string $separator
-	 *        	Each character after this string will be uppercased
-	 * @return string
-	 */
-	protected static function camelizeOldVersion($input, $separator = '_', $capitalizeFirstCharacter = false) {
-		$result = implode('', array_map(function ($key) {
-			return ucfirst($key);
-		}, explode($separator, $input)));
-		
 		if(!$capitalizeFirstCharacter) {
 			$result = lcfirst($result);
 		}
@@ -105,52 +82,54 @@ abstract class Utils {
 	 * @see http://stackoverflow.com/a/1404151
 	 *
 	 * @param string $text
-	 *        	The text to extract the excerpt from
+	 *            The text to extract the excerpt from
 	 * @param string|array $phrase
-	 *        	The phrases to search for.
-	 * @param number $radius
-	 *        	The radius in characters to be included in the excerpt
+	 *            The phrases to search for.
+	 * @param int $radius
+	 *            The radius in characters to be included in the excerpt
 	 * @param string $ending
-	 *        	The string that should be appended after the excerpt
+	 *            The string that should be appended after the excerpt
 	 * @return string The created excerpt
 	 */
-	public static function excerpt($text, $phrase, $radius = 100, $ending = "...") {
-		$phrases = is_array($phrase) ? $phrase : array(
-			$phrase 
-		);
-		
-		$phraseLen = strlen(implode(' ', $phrases));
-		if($radius < $phraseLen) {
+	public static function excerpt(string $text, $phrase, int $radius = 100, string $ending = '...'): string {
+		$phrases = is_array($phrase) ? $phrase : [
+			$phrase,
+		];
+
+		$phraseLen = mb_strlen(implode(' ', $phrases));
+		if($phraseLen !== false && $radius < $phraseLen) {
 			$radius = $phraseLen;
 		}
-		
-		foreach($phrases as $phrase) {
-			$pos = strpos(strtolower($text), strtolower($phrase));
-			if($pos > -1)
+
+		$pos = 0;
+		foreach($phrases as $tmpPhrase) {
+			$pos = mb_stripos($text, $tmpPhrase);
+			if($pos > -1) {
 				break;
+			}
 		}
-		
+
 		$startPos = 0;
 		if($pos > $radius) {
 			$startPos = $pos - $radius;
 		}
-		
-		$textLen = strlen($text);
-		
+
+		$textLen = mb_strlen($text);
+
 		$endPos = $pos + $phraseLen + $radius;
 		if($endPos >= $textLen) {
 			$endPos = $textLen;
 		}
-		
-		$excerpt = substr($text, $startPos, $endPos - $startPos);
-		if($startPos != 0) {
-			$excerpt = substr_replace($excerpt, $ending, 0, $phraseLen);
+
+		$excerpt = mb_substr($text, $startPos, $endPos - $startPos);
+		if($startPos !== 0) {
+			$excerpt = self::mb_substr_replace($excerpt, $ending, 0, $phraseLen);
 		}
-		
-		if($endPos != $textLen) {
-			$excerpt = substr_replace($excerpt, $ending, -$phraseLen);
+
+		if($endPos !== $textLen) {
+			$excerpt = self::mb_substr_replace($excerpt, $ending, -$phraseLen);
 		}
-		
+
 		return $excerpt;
 	}
 
@@ -158,61 +137,141 @@ abstract class Utils {
 	 * Highlights a given keyword in a string
 	 *
 	 * @param string $string
-	 *        	The string to search in
+	 *            The string to search in
 	 * @param string $keyword
-	 *        	The keyword to be highlighted
+	 *            The keyword to be highlighted
 	 * @param string $preHighlight
-	 *        	This string will be attached before every match
-	 * @param string $postHightlight
-	 *        	This string will be attached after every match
+	 *            This string will be attached before every match
+	 * @param string $postHighlight
+	 *            This string will be attached after every match
 	 * @return string
 	 */
-	public static function highlight($string, $keyword, $preHighlight = '<em>', $postHightlight = '</em>') {
-		return preg_replace("/\p{L}*?" . preg_quote($keyword) . "\p{L}*/ui", $preHighlight . "$0" . $postHightlight, $string);
+	public static function highlight(string $string, string $keyword, string $preHighlight = '<em>', string $postHighlight = '</em>'): string {
+		return preg_replace("/\p{L}*?" . preg_quote($keyword, '/') . "\p{L}*/ui", $preHighlight . '$0' . $postHighlight, $string);
 	}
 
 	/**
 	 *
 	 * Get truncated string with specified width.
-	 * 
-	 * @param string $value
-	 *        	The string being truncated
-	 * @param number $start
-	 *        	The start position offset. Number of characters from the beginning of string. (First character is 0)
-	 * @param number $max
-	 *        	The width of the desired trim
+	 *
+	 * @param string|null $value
+	 *            The string being truncated
+	 * @param int $start
+	 *            The start position offset. Number of characters from the beginning of string. (First character is 0)
+	 * @param int $max
+	 *            The width of the desired trim
 	 * @param string $truncationSymbol
-	 *        	A string that is added to the end of string when string is truncated
+	 *            A string that is added to the end of string when string is truncated
 	 * @return string
 	 */
-	public static function truncate($value, $start = 0, $max = 31, $truncationSymbol = '...') {
+	public static function truncate(?string $value, int $start = 0, int $max = 31, $truncationSymbol = '...'): ?string {
+		if($value === null) {
+			return null;
+		}
 		$valueEncoding = mb_detect_encoding($value, 'auto', true);
 		return mb_strimwidth($value, $start, $max, $truncationSymbol, $valueEncoding);
 	}
 
 	/**
+	 * Generates initials of the given string value.
+	 *
+	 * Every "first" character [a-Z] after a "stop" (whitespace, dot, dash etc.) character
+	 * is appended to the initials.
+	 *
+	 * Initials cannot be generated for numbers.
+	 *
+	 * @param string|null $value the string value to generate the initials for
+	 * @param bool $toUppercase
+	 *                                whether the characters of the initials shall be changed to upper case.
+	 * @return string|null the initials of the given value or null in case the given value was null.
+	 */
+	public static function initialize(?string $value, bool $toUppercase = true): ?string {
+		if($value === null) {
+			return null;
+		}
+		$expr = '/(?<=\b)[a-z]/i';
+		preg_match_all($expr, $value, $matches);
+		$letters = $matches[0];
+		if(count($letters)) {
+			$result = implode('', $matches[0]);
+			return $toUppercase ? strtoupper($result) : $result;
+		}
+		return $value;
+	}
+
+	/**
 	 * Get an integer based hash code of the given string.
 	 *
-	 * @param string $string the string to be hashed
+	 * @param mixed $string the string to be hashed
 	 * @return int the hash code of the given string
 	 */
-	public static function hashCode($string) {
-		// Code from https://stackoverflow.com/a/40688976/3918483
-		$hash = 0;
+	public static function hashCode($string): int {
+		$h = 0;
 		if(!is_string($string)) {
-			return $hash;
+			return $h;
 		}
-
-		$len = mb_strlen($string, 'UTF-8');
-		if($len === 0) {
-			return $hash;
-		}
+		$len = strlen($string);
 		for($i = 0; $i < $len; $i++) {
-			$c = mb_substr($string, $i, 1, 'UTF-8');
-			$cc = unpack('V', iconv('UTF-8', 'UCS-4LE', $c))[1];
-			$hash = (($hash << 5) - $hash) + $cc;
-			$hash &= $hash; // 16bit > 32bit
+			$h = self::overflow32(31 * $h + ord($string[$i]));
 		}
-		return $hash;
+		return $h;
+	}
+
+	/**
+	 *
+	 * https://gist.github.com/JBlond/942f17f629f22e810fe3
+	 *
+	 * @param string|string[] $string The input string.
+	 * @param string|string[] $replacement The replacement string.
+	 * @param int|int[] $start If start is positive, the replacing will begin at the start'th offset into string.  If start is negative, the replacing will begin at the start'th character from the end of string.
+	 * @param int|int[]|null $length If given and is positive, it represents the length of the portion of string which is to be replaced. If it is negative, it represents the number of characters from the end of string at which to stop replacing. If it is not given, then it will default to strlen( string ); i.e. end the replacing at the end of string. Of course, if length is zero then this function will have the effect of inserting replacement into string at the given start offset.
+	 * @return string|string[] The result string is returned. If string is an array then array is returned.
+	 */
+	public static function mb_substr_replace($string, $replacement, $start, $length = null) {
+		if(is_array($string)) {
+			$num = count($string);
+			// $replacement
+			$replacement = is_array($replacement) ? array_slice($replacement, 0, $num) : array_pad(array($replacement), $num, $replacement);
+			// $start
+			if(is_array($start)) {
+				$start = array_slice($start, 0, $num);
+				foreach($start as $key => $value) {
+					$start[$key] = is_int($value) ? $value : 0;
+				}
+			} else {
+				$start = array_pad(array($start), $num, $start);
+			}
+			// $length
+			if(!isset($length)) {
+				$length = array_fill(0, $num, 0);
+			} elseif(is_array($length)) {
+				$length = array_slice($length, 0, $num);
+				foreach($length as $key => $value) {
+					$length[$key] = isset($value) ? (is_int($value) ? $value : $num) : 0;
+				}
+			} else {
+				$length = array_pad(array($length), $num, $length);
+			}
+			// Recursive call
+			return array_map(self::class . '::' . __FUNCTION__, $string, $replacement, $start, $length);
+		}
+		preg_match_all('/./us', (string)$string, $smatches);
+		preg_match_all('/./us', (string)$replacement, $rmatches);
+		if($length === null) {
+			$length = mb_strlen($string);
+		}
+		array_splice($smatches[0], $start, $length, $rmatches[0]);
+		return implode($smatches[0]);
+	}
+
+	private static function overflow32($v): int {
+		$v %= 4294967296;
+		if($v > 2147483647) {
+			return $v - 4294967296;
+		}
+		if($v < -2147483648) {
+			return $v + 4294967296;
+		}
+		return $v;
 	}
 }

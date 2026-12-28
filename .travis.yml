@@ -1,29 +1,17 @@
 language: php
+os: linux
 
 cache:
     directories:
         - $HOME/.composer/cache
 
-matrix:
+jobs:
   include:
-    - php: 5.4
-      env: COVERALLS=1 PHPVERSION=5.4
-      
-    - php: 5.5
-      env: COVERALLS=1 PHPVERSION=5.5
-
-    - php: 5.6
-      env: COVERALLS=1 PHPVERSION=5.6
-
-    - php: 7.0
-      env: COVERALLS=1 PHPVERSION=7.0
-
-    - php: 7.1
-      env: COVERALLS=1 PHPVERSION=7.1
-
-    - php: 7.2
+    - php: '7.2'
       env: COVERALLS=1 PHPVERSION=7.2
 
+    - php: '7.3'
+      env: COVERALLS=1 PHPVERSION=7.3
 
 before_install:
   - composer self-update
@@ -37,7 +25,7 @@ script:
   - sh -c "if [ '$COVERALLS' = '0' ]; then ./vendor/bin/phpunit --stderr -v; fi"
 
 after_script:
-  - sh -c "if [ '$COVERALLS' = '1' ]; then php ./vendor/bin/coveralls -v; fi"
+  - sh -c "if [ '$COVERALLS' = '1' ]; then php ./vendor/bin/php-coveralls -v; fi"
 
 notifications:
   email:
